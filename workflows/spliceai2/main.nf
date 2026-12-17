@@ -17,6 +17,7 @@ params.compression         = false
 params.spliceai2_models    = null
 params.spliceai2_species   = 'GRCh38'
 params.spliceai2_loci      = null
+params.fixed_step          = false
 
 workflow SPLICEAI2 {
     main:
@@ -34,6 +35,7 @@ workflow SPLICEAI2 {
       }
 
       def compression = params.compression?.toString()?.toBoolean() ?: false
+      def fixedStep = params.fixed_step?.toString()?.toBoolean() ?: false
       def species = (params.spliceai2_species ?: 'GRCh38').toString()
       def genome_fai = null
       def loci = null
@@ -63,11 +65,13 @@ workflow SPLICEAI2 {
           species,
           genome_fai,
           loci,
+          fixedStep,
           GENOME.out.versions
       )
 
     emit:
       spliceai2   = RUN.out.spliceai2
+      fixed_step  = RUN.out.fixed_step
       transcripts = RUN.out.transcripts
       skipped     = RUN.out.skipped
 }
