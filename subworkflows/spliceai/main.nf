@@ -23,6 +23,12 @@ include { BIGWIGMERGE as BIGWIGMERGE_DONOR_MINUS } from '../../modules/nextflow/
 include { BIGWIGMERGE as BIGWIGMERGE_ACCEPTOR_PLUS } from '../../modules/nextflow/bigtools/bigwigmerge/main.nf'
 include { BIGWIGMERGE as BIGWIGMERGE_ACCEPTOR_MINUS } from '../../modules/nextflow/bigtools/bigwigmerge/main.nf'
 
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_DONOR_PLUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_DONOR_MINUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_ACCEPTOR_PLUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_ACCEPTOR_MINUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP_PUBLISH } from '../../modules/nextflow/pybigwig/fixedstep_publish/main.nf'
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     LOCAL SUBWORKFLOWS
@@ -35,10 +41,13 @@ workflow SPLICEAI {
       genome         // channel: [ val(meta), [ genome ] ]
       chromsizes     // channel: [  chromsizes ] 
       compression    // bool
+      fixed_step     // bool
       ch_versions    // channel: [ path(version) ]
 
     main:
+      def fixedStep = fixed_step?.toString()?.toBoolean() ?: false
       ch_chunks = Channel.empty()
+      ch_fixed_step = Channel.empty()
       SPLICEAI_CHUNK(genome)
 
       if (compression) {
@@ -103,8 +112,24 @@ workflow SPLICEAI {
           BIGWIGMERGE_ACCEPTOR_PLUS.out.bigwig,
           BIGWIGMERGE_ACCEPTOR_MINUS.out.bigwig,
       )
-      
+
+      if (fixedStep) {
+          FIXEDSTEP_DONOR_PLUS(BIGWIGMERGE_DONOR_PLUS.out.bigwig, chromsizes)
+          FIXEDSTEP_DONOR_MINUS(BIGWIGMERGE_DONOR_MINUS.out.bigwig, chromsizes)
+          FIXEDSTEP_ACCEPTOR_PLUS(BIGWIGMERGE_ACCEPTOR_PLUS.out.bigwig, chromsizes)
+          FIXEDSTEP_ACCEPTOR_MINUS(BIGWIGMERGE_ACCEPTOR_MINUS.out.bigwig, chromsizes)
+
+          PYBIGWIG_FIXEDSTEP_PUBLISH(
+              FIXEDSTEP_DONOR_PLUS.out.bigwig,
+              FIXEDSTEP_DONOR_MINUS.out.bigwig,
+              FIXEDSTEP_ACCEPTOR_PLUS.out.bigwig,
+              FIXEDSTEP_ACCEPTOR_MINUS.out.bigwig,
+          )
+          ch_fixed_step = PYBIGWIG_FIXEDSTEP_PUBLISH.out.fixed_step
+      }
+
     emit:
-      spliceai = SPLICEAI_PUBLISH.out.spliceai
-      versions = ch_versions
+      spliceai   = SPLICEAI_PUBLISH.out.spliceai
+      fixed_step = ch_fixed_step
+      versions   = ch_versions
 }

@@ -24,6 +24,12 @@ include { BIGWIGMERGE as BIGWIGMERGE_DONOR_MINUS } from '../../modules/nextflow/
 include { BIGWIGMERGE as BIGWIGMERGE_ACCEPTOR_PLUS } from '../../modules/nextflow/bigtools/bigwigmerge/main.nf'
 include { BIGWIGMERGE as BIGWIGMERGE_ACCEPTOR_MINUS } from '../../modules/nextflow/bigtools/bigwigmerge/main.nf'
 
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_DONOR_PLUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_DONOR_MINUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_ACCEPTOR_PLUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP as FIXEDSTEP_ACCEPTOR_MINUS } from '../../modules/nextflow/pybigwig/fixedstep/main.nf'
+include { PYBIGWIG_FIXEDSTEP_PUBLISH } from '../../modules/nextflow/pybigwig/fixedstep_publish/main.nf'
+
 workflow SPLICEAI2 {
     take:
       genome         // channel: [ val(meta), path(genome) ]
@@ -33,10 +39,13 @@ workflow SPLICEAI2 {
       species        // SpliceAI2 species name
       genome_fai     // path(genome.fai), required with loci
       loci           // path(BED6), optional
+      fixed_step     // bool
       ch_versions    // channel: [ path(version) ]
 
     main:
+      def fixedStep = fixed_step?.toString()?.toBoolean() ?: false
       ch_chunks = Channel.empty()
+      ch_fixed_step = Channel.empty()
       ch_transcripts = Channel.empty()
       ch_skipped = Channel.empty()
       SPLICEAI2_CHUNK(genome, compression)
@@ -104,6 +113,21 @@ workflow SPLICEAI2 {
           BIGWIGMERGE_ACCEPTOR_MINUS.out.bigwig,
       )
 
+      if (fixedStep) {
+          FIXEDSTEP_DONOR_PLUS(BIGWIGMERGE_DONOR_PLUS.out.bigwig, chromsizes)
+          FIXEDSTEP_DONOR_MINUS(BIGWIGMERGE_DONOR_MINUS.out.bigwig, chromsizes)
+          FIXEDSTEP_ACCEPTOR_PLUS(BIGWIGMERGE_ACCEPTOR_PLUS.out.bigwig, chromsizes)
+          FIXEDSTEP_ACCEPTOR_MINUS(BIGWIGMERGE_ACCEPTOR_MINUS.out.bigwig, chromsizes)
+
+          PYBIGWIG_FIXEDSTEP_PUBLISH(
+              FIXEDSTEP_DONOR_PLUS.out.bigwig,
+              FIXEDSTEP_DONOR_MINUS.out.bigwig,
+              FIXEDSTEP_ACCEPTOR_PLUS.out.bigwig,
+              FIXEDSTEP_ACCEPTOR_MINUS.out.bigwig,
+          )
+          ch_fixed_step = PYBIGWIG_FIXEDSTEP_PUBLISH.out.fixed_step
+      }
+
       if (loci != null) {
           SPLICEAI2_TRANSCRIPTS(
               genome.map { meta, fasta -> [ meta, fasta, genome_fai, loci ] },
@@ -116,6 +140,7 @@ workflow SPLICEAI2 {
 
     emit:
       spliceai2   = SPLICEAI2_PUBLISH.out.spliceai2
+      fixed_step  = ch_fixed_step
       transcripts = ch_transcripts
       skipped     = ch_skipped
       versions    = ch_versions

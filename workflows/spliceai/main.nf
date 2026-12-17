@@ -12,6 +12,8 @@ Distributed under the terms of the Apache License, Version 2.0.
 include { SPLICEAI as RUN } from '../../subworkflows/spliceai/main.nf'
 include { GENOME } from '../../subworkflows/genome/main.nf'
 
+params.fixed_step = false
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     WORKFLOWS
@@ -23,16 +25,19 @@ workflow SPLICEAI {
       ch_versions = Channel.empty()
       ch_genome = GENOME(params.genome)
       compression = params.compression ? true : false
+      fixed_step = params.fixed_step?.toString()?.toBoolean() ?: false
 
       RUN(
           ch_genome.genome.map { g -> [ [ id: g.baseName ], g ] },
           ch_genome.chrom_sizes,
           compression,
+          fixed_step,
           ch_versions
       )
 
     emit:
-      spliceai = RUN.out.spliceai
+      spliceai   = RUN.out.spliceai
+      fixed_step = RUN.out.fixed_step
 }
 
 workflow {

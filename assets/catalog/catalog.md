@@ -221,6 +221,8 @@
 - [ucsc/twobittofa](../../modules/nextflow/ucsc/twobittofa/main.nf) — Convert 2bit files to FASTA format.
 - [ucsc/wigtobigwig](../../modules/nextflow/ucsc/wigtobigwig/main.nf) — Convert Wiggle format to BigWig using wigToBigWig.
 - [wiggletools/median](../../modules/nextflow/wiggletools/median/main.nf) — Compute median value across multiple BigWig files.
+- [pybigwig/fixedstep](../../modules/nextflow/pybigwig/fixedstep/main.nf) — Convert a BigWig to fixedStep (span=1, step=1) form using pyBigWig.
+- [pybigwig/fixedstep_publish](../../modules/nextflow/pybigwig/fixedstep_publish/main.nf) — Collect fixedStep BigWig files into a `fixed_step` directory.
 
 ---
 

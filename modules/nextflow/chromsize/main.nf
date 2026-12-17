@@ -46,14 +46,13 @@ process CHROMSIZE {
     """
 
     stub:
-    def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}
-    touch ${prefix}/chrom.sizes
+    mkdir -p ${genome.baseName}
+    touch ${genome.baseName}/chrom.sizes
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
-        chromsize: \$(chromsize --version | sed -e "s/chromsize v//g")
+        chromsize: \$(chromsize --version 2>/dev/null | sed -e "s/chromsize v//g" || echo "stub")
     END_VERSIONS
     """
 }
